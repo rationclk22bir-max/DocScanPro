@@ -15,10 +15,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle assembleDebug --no-daemon
+      - name: Build
         working-directory: DocScanPro
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon 2>&1 | tee log.txt || {
+            MSG=$(grep -E -A15 '^e:|What went wrong' log.txt | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error::$MSG"
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: DocScanPro-debug-apk
           path: DocScanPro/app/build/outputs/apk/debug/app-debug.apk
-          
